@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工場仕分け判断クイズ</title>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+ crossorigin="anonymous"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Segoe UI",sans-serif;
+  background:linear-gradient(135deg,#0f172a,#1e293b);
+  color:#fff;
+}
+header{
+  padding:24px;
+  text-align:center;
+  background:linear-gradient(135deg,#f97316,#dc2626);
+}
+header h1{margin:0;font-size:28px}
+header p{margin:8px 0 0;color:#fff7ed}
+.ad{
+  max-width:900px;
+  margin:18px auto;
+  padding:10px;
+  background:#111827;
+  border-radius:14px;
+}
+.container{
+  max-width:900px;
+  margin:20px auto;
+  padding:18px;
+}
+.card{
+  background:#020617;
+  border:1px solid #334155;
+  border-radius:22px;
+  padding:24px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.status{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:18px;
+  flex-wrap:wrap;
+}
+.badge{
+  background:#1e293b;
+  border:1px solid #475569;
+  border-radius:999px;
+  padding:8px 14px;
+  font-size:14px;
+}
+.item{
+  text-align:center;
+  font-size:48px;
+  margin:16px 0 8px;
+}
+.question{
+  font-size:22px;
+  font-weight:bold;
+  line-height:1.6;
+  text-align:center;
+  margin:18px 0;
+}
+.choices{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+}
+button{
+  border:none;
+  border-radius:16px;
+  padding:16px;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+  background:#334155;
+  color:#fff;
+  transition:.2s;
+}
+button:hover{transform:translateY(-2px);background:#475569}
+.correct{background:#16a34a!important}
+.wrong{background:#dc2626!important}
+.result{
+  display:none;
+  margin-top:20px;
+  padding:18px;
+  border-radius:18px;
+  background:#172554;
+  line-height:1.7;
+}
+.restart{
+  display:none;
+  margin:22px auto 0;
+  background:#f97316;
+}
+.progress{
+  width:100%;
+  height:12px;
+  background:#334155;
+  border-radius:999px;
+  overflow:hidden;
+  margin:16px 0;
+}
+.bar{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);
+}
+@media(max-width:600px){
+  .choices{grid-template-columns:1fr}
+  .question{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🏭 工場仕分け判断クイズ</h1>
+  <p>商品・部品・荷物を正しく仕分けろ！</p>
+</header>
+
+<div class="ad">
+  <!-- UIゲーム -->
+  <ins class="adsbygoogle"
+       style="display:block"
+       data-ad-client="ca-pub-8398161859137802"
+       data-ad-slot="6325875393"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+  <script>
+       (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="status">
+      <div class="badge">問題 <span id="qNum">1</span> / <span id="total"></span></div>
+      <div class="badge">正解数：<span id="score">0</span></div>
+      <div class="badge">ランク：<span id="rank">見習い</span></div>
+    </div>
+
+    <div class="progress">
+      <div class="bar" id="bar"></div>
+    </div>
+
+    <div class="item" id="icon">📦</div>
+    <div class="question" id="question"></div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="result" id="result"></div>
+    <button class="restart" id="restart" onclick="restartQuiz()">もう一度プレイ</button>
+  </div>
+</div>
+
+<script>
+const quiz = [
+  {
+    icon:"📦",
+    q:"箱に『ワレモノ注意』と書かれたガラス製品。どこに仕分ける？",
+    choices:["通常ライン","精密・割れ物ライン","廃棄ライン","冷蔵ライン"],
+    answer:1,
+    explain:"ガラス製品は破損しやすいため、精密・割れ物ラインに送ります。"
+  },
+  {
+    icon:"🥩",
+    q:"冷凍食品が入った荷物。どこに仕分ける？",
+    choices:["常温保管","冷凍ライン","危険物ライン","返品ライン"],
+    answer:1,
+    explain:"冷凍食品は温度管理が必要なので冷凍ラインです。"
+  },
+  {
+    icon:"🔋",
+    q:"リチウム電池入りの商品。どこに仕分ける？",
+    choices:["危険物・電池ライン","紙製品ライン","衣類ライン","通常ライン"],
+    answer:0,
+    explain:"電池類は発火リスクがあるため、専用の危険物・電池ラインに分けます。"
+  },
+  {
+    icon:"👕",
+    q:"新品のTシャツが入った袋。どこに仕分ける？",
+    choices:["衣類ライン","冷蔵ライン","危険物ライン","割れ物ライン"],
+    answer:0,
+    explain:"衣類は衣類ラインに仕分けます。"
+  },
+  {
+    icon:"📄",
+    q:"伝票番号が読めない荷物。どうする？",
+    choices:["そのまま出荷","不明品チェックへ","廃棄する","冷蔵へ送る"],
+    answer:1,
+    explain:"伝票が読めない荷物は誤配送防止のため、不明品チェックへ回します。"
+  },
+  {
+    icon:"🧴",
+    q:"液体洗剤が少し漏れている商品。どうする？",
+    choices:["通常出荷","破損・漏れ確認へ","衣類ラインへ","冷凍ラインへ"],
+    answer:1,
+    explain:"液漏れ品は他の商品を汚す可能性があるため、確認ラインへ送ります。"
+  },
+  {
+    icon:"🍎",
+    q:"生鮮食品が入った箱。どこに仕分ける？",
+    choices:["冷蔵ライン","通常ライン","危険物ライン","書類ライン"],
+    answer:0,
+    explain:"生鮮食品は鮮度管理が必要なので冷蔵ラインです。"
+  },
+  {
+    icon:"🧯",
+    q:"スプレー缶が入った荷物。どこに仕分ける？",
+    choices:["通常ライン","危険物ライン","衣類ライン","割れ物ライン"],
+    answer:1,
+    explain:"スプレー缶は高温や衝撃で危険な場合があるため、危険物ラインです。"
+  },
+  {
+    icon:"📚",
+    q:"本が10冊入った重い段ボール。どこに仕分ける？",
+    choices:["重量物ライン","冷凍ライン","危険物ライン","不明品ライン"],
+    answer:0,
+    explain:"重い荷物は作業負担や破損防止のため重量物ラインに分けます。"
+  },
+  {
+    icon:"💻",
+    q:"ノートパソコンが入った箱。どこに仕分ける？",
+    choices:["精密機器ライン","食品ライン","衣類ライン","紙ごみライン"],
+    answer:0,
+    explain:"パソコンは衝撃に弱いため、精密機器ラインです。"
+  },
+  {
+    icon:"🧊",
+    q:"ドライアイス入りの荷物。どこに仕分ける？",
+    choices:["通常ライン","要注意・特殊保冷ライン","衣類ライン","書類ライン"],
+    answer:1,
+    explain:"ドライアイスは取り扱い注意なので、特殊保冷ラインへ送ります。"
+  },
+  {
+    icon:"❌",
+    q:"外箱が大きく潰れている商品。どうする？",
+    choices:["そのまま出荷","破損確認ラインへ","冷蔵ラインへ","衣類ラインへ"],
+    answer:1,
+    explain:"箱潰れは中身破損の可能性があるため、破損確認ラインへ送ります。"
+  }
+];
+
+let current = 0;
+let score = 0;
+let locked = false;
+
+document.getElementById("total").textContent = quiz.length;
+
+function showQuestion(){
+  locked = false;
+  const data = quiz[current];
+
+  document.getElementById("qNum").textContent = current + 1;
+  document.getElementById("score").textContent = score;
+  document.getElementById("icon").textContent = data.icon;
+  document.getElementById("question").textContent = data.q;
+  document.getElementById("result").style.display = "none";
+  document.getElementById("bar").style.width = ((current) / quiz.length * 100) + "%";
+
+  updateRank();
+
+  const choices = document.getElementById("choices");
+  choices.innerHTML = "";
+
+  data.choices.forEach((choice,index)=>{
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => answer(index,btn);
+    choices.appendChild(btn);
+  });
+}
+
+function answer(index,btn){
+  if(locked) return;
+  locked = true;
+
+  const data = quiz[current];
+  const buttons = document.querySelectorAll(".choices button");
+
+  buttons.forEach((b,i)=>{
+    if(i === data.answer) b.classList.add("correct");
+    if(i === index && i !== data.answer) b.classList.add("wrong");
+  });
+
+  const result = document.getElementById("result");
+
+  if(index === data.answer){
+    score++;
+    result.innerHTML = "✅ 正解！<br>" + data.explain;
+  }else{
+    result.innerHTML = "❌ 不正解！<br>正解は「" + data.choices[data.answer] + "」です。<br>" + data.explain;
+  }
+
+  result.style.display = "block";
+  document.getElementById("score").textContent = score;
+  updateRank();
+
+  setTimeout(()=>{
+    current++;
+    if(current < quiz.length){
+      showQuestion();
+    }else{
+      finishQuiz();
+    }
+  },1500);
+}
+
+function finishQuiz(){
+  document.getElementById("bar").style.width = "100%";
+  document.getElementById("choices").innerHTML = "";
+  document.getElementById("icon").textContent = "🏆";
+  document.getElementById("question").textContent = "仕分け作業完了！";
+
+  let comment = "";
+  const rate = score / quiz.length;
+
+  if(rate === 1){
+    comment = "完璧です！あなたは工場仕分けマスターです。";
+  }else if(rate >= 0.75){
+    comment = "かなり優秀です。現場でも頼られる判断力です。";
+  }else if(rate >= 0.5){
+    comment = "まずまずです。危険物と温度管理を意識するとさらに良くなります。";
+  }else{
+    comment = "まだ見習いです。仕分けルールを確認して再挑戦しましょう。";
+  }
+
+  const result = document.getElementById("result");
+  result.style.display = "block";
+  result.innerHTML = `
+    正解数：${score} / ${quiz.length}<br>
+    ${comment}
+  `;
+
+  document.getElementById("restart").style.display = "block";
+}
+
+function updateRank(){
+  const rank = document.getElementById("rank");
+  if(score >= 10) rank.textContent = "仕分けマスター";
+  else if(score >= 7) rank.textContent = "ベテラン";
+  else if(score >= 4) rank.textContent = "中級者";
+  else rank.textContent = "見習い";
+}
+
+function restartQuiz(){
+  current = 0;
+  score = 0;
+  document.getElementById("restart").style.display = "none";
+  showQuestion();
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
